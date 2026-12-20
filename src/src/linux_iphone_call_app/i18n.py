@@ -71,6 +71,8 @@ _T = {
     "tone_droplet": ("Kropla (kalimba)", "Droplet (kalimba)"),
     "tone_system": ("Systemowy", "System"),
     "aec": ("Redukcja echa i szumów mikrofonu", "Mic echo & noise cancellation"),
+    "pause_media": ("Pauzuj muzykę podczas rozmowy", "Pause music during calls"),
+    "respect_dnd": ("Szanuj tryb „Nie przeszkadzać”", "Respect Do Not Disturb"),
     "route_hint": ("Nie udało się oddać dźwięku automatycznie. Na iPhonie: ekran rozmowy → Audio → iPhone.",
                    "Could not hand the audio over automatically. On the iPhone: call screen → Audio → iPhone."),
     "about": ("O aplikacji", "About"),

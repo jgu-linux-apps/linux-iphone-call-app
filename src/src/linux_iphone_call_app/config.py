@@ -22,6 +22,8 @@ DEFAULTS = {
     "aec": True,           # WebRTC echo cancel + noise suppression + auto gain
     "first_run_done": False,
     "theme": "system",     # system | aurora
+    "pause_media": True,   # pause MPRIS players during calls, resume afterwards
+    "respect_dnd": True,   # GNOME Do Not Disturb: no popup / ringtone on the laptop
 }
 
 def _ensure(d):

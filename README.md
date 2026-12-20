@@ -4,7 +4,7 @@ Answer and make **iPhone calls on Ubuntu** over Bluetooth. Your laptop acts as a
 kit (like a car): see who is calling, answer on the laptop, keep the call on the iPhone or
 decline it, and call anyone from your iPhone contacts.
 
-**Version 0.1.11** · 2026-11-22
+**Version 1.0.0** · 2026-12-20
 
 **Created by: JGu**  
 **Supported by Claude**
@@ -27,6 +27,8 @@ linux-imessage · **linux-iphone-call-app**.
 - **Keypad** with contact autocomplete, **Contacts** with search, **Recents** (iPhone call
   history incl. missed calls)
 - Missed-call notification with **Call back**
+- **Pause music during calls**: playing MPRIS players (Apple Music, Aurora Player, browser…) pause when a call rings or starts and resume after it; toggle in the menu
+- **Respects GNOME Do Not Disturb**: no popup or ringtone on the laptop, only a quiet notification (the iPhone still rings); toggle in the menu
 - **Tray** icon with status colors (idle / ringing / in call / missed / offline) and menu;
   closing the window keeps it in the tray, quit from the tray menu
 - **Light/dark theme** following the system, with matching app icon
@@ -139,6 +141,7 @@ Files written to your config:
 
 ## Changelog
 
+- **1.0.0** (2026-12-20) – first stable release. New: music pauses during calls (MPRIS: Apple Music, Aurora Player, browsers…) and resumes afterwards; GNOME Do Not Disturb is respected (no popup or ringtone on the laptop, the iPhone still rings). Both toggles in the menu, on by default.
 - **0.1.11** (2026-11-22) – fix: answering on the iPhone itself no longer pulls the call audio to the laptop (the audio link is refused while ringing; "Answer on laptop" still takes it).
 - **0.1.10** (2026-11-14) – new dark-mode app icon in the series style: the app's own symbol on a deep navy tile, the same as the other apps of the series.
 - **0.1.8** (2026-11-14) – new **Aurora** theme (menu → Theme), the same look as the other apps in the series; light and dark follow the system. The green and red call buttons keep their colours.

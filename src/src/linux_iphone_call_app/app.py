@@ -15,6 +15,7 @@ from .config import (CONTACTS_FILE, LOCAL_LOG_FILE, RECENTS_FILE, Config,  # noq
                      autostart_enabled, load_json, save_json, set_autostart)
 from .i18n import _  # noqa: E402
 from .notify import Notifier  # noqa: E402
+from .players import MediaPauser, do_not_disturb  # noqa: E402
 from .telephony import LIVE, RINGING, Telephony  # noqa: E402
 from .theme import Theme  # noqa: E402
 from .aurora3 import AuroraTheme3  # noqa: E402
@@ -91,6 +92,7 @@ class Controller:
         self.ringer = Ringer(os.path.join(data_dir(), "sounds"))
         self.ringer.set_sound(self.cfg.get("ringtone_sound"))
         self.notifier = Notifier(APP_NAME, self._on_notification_action)
+        self.pauser = MediaPauser()
 
         c = load_json(CONTACTS_FILE, {})
         self.contacts = c.get("contacts", [])
@@ -235,6 +237,7 @@ class Controller:
         if c["state"] in RINGING:
             self._incoming(c)
         elif path not in self.choice:
+            self._pause_media()
             self.choice[path] = self.next_dial_choice or "iphone"
             self.next_dial_choice = None
             if self.choice[path] == "laptop":
@@ -248,6 +251,7 @@ class Controller:
         if c["state"] in RINGING:
             self._incoming(c)
         elif c["state"] == "active" and c["was_ringing"]:
+            self._pause_media()
             if path in self.notified:
                 self.notified.discard(path)
                 self._stop_ringing_ui()
@@ -293,6 +297,7 @@ class Controller:
         if self.pending_wp_restart:
             GLib.timeout_add_seconds(2, lambda: (self._apply_wp_restart(), False)[1])
         self.audio.stop()
+        self.pauser.resume()
         self.win.mute_btn.set_active(False)
         self.want_reject_sco = False
         self.tel.set_reject_sco(False)
@@ -356,16 +361,25 @@ class Controller:
         name = self._display_name(c)
         num = c.get("number") or ""
         waiting = c["state"] == "waiting"
-        self.popup.present_call(name, num, waiting)
+        # Do Not Disturb: no popup, no ringtone, a quiet (non-urgent) notification in the
+        # message list; the iPhone itself still rings and the tray shows the call.
+        quiet = self.cfg.get("respect_dnd") and do_not_disturb()
+        if not quiet:
+            self.popup.present_call(name, num, waiting)
+            self._pause_media()
         body = "\n".join(x for x in (name, num) if x) or _("private")
         self.notifier.show("call", _("incoming_waiting") if waiting else _("incoming"), body,
                            self.theme.app_icon,
                            actions=[("answer", _("answer_short")), ("iphone", _("on_iphone")),
                                     ("reject", _("reject"))],
-                           urgent=True, resident=True, category="x-gnome.call", timeout=0)
-        if self.cfg.get("ringtone") and not self._live():
+                           urgent=not quiet, resident=True, category="x-gnome.call", timeout=0)
+        if self.cfg.get("ringtone") and not self._live() and not quiet:
             self.ringer.start()
         self.refresh_ui()
+
+    def _pause_media(self):
+        if self.cfg.get("pause_media"):
+            self.pauser.pause_all()
 
     def _stop_ringing_ui(self):
         self.ringer.stop()
@@ -692,6 +706,8 @@ class Controller:
             f"Audio transport: {tr.get('State', '—')}  codec={CODECS.get(tr.get('Codec'), tr.get('Codec', '—'))}  RejectSCO={tr.get('RejectSCO', '—')}",
             f"Echo/noise cancel (WebRTC): {'on' if self.cfg.get('aec') else 'off'}, available={aec_available()}",
             f"Calls: {len(self.tel.calls)}",
+            f"Pause media during calls: {'on' if self.cfg.get('pause_media') else 'off'}, players={len(self.pauser.players())}",
+            f"Do Not Disturb: {'on' if do_not_disturb() else 'off'}, respected={'yes' if self.cfg.get('respect_dnd') else 'no'}",
             f"Contacts cached: {len(self.contacts)}",
             f"App audio stays on iPhone (no a2dp_sink): {media.enabled()}  WirePlumber {'.'.join(map(str, media.wireplumber_version()))}",
         ]
@@ -733,6 +749,8 @@ class Controller:
         add("autostart", set_autostart, state=autostart_enabled())
         add("media-on-iphone", self.set_media_on_iphone, state=media.enabled())
         add("aec", self.set_aec, state=bool(self.cfg.get("aec")))
+        add("pause-media", lambda v: self.cfg.set("pause_media", v), state=bool(self.cfg.get("pause_media")))
+        add("respect-dnd", lambda v: self.cfg.set("respect_dnd", v), state=bool(self.cfg.get("respect_dnd")))
         if app.lookup_action("ringtone-sound"):
             app.remove_action("ringtone-sound")
         snd = Gio.SimpleAction.new_stateful("ringtone-sound", GLib.VariantType.new("s"),
@@ -770,6 +788,8 @@ class Controller:
         sec.append(_("autostart"), "app.autostart")
         sec.append(_("media_on_iphone"), "app.media-on-iphone")
         sec.append(_("aec"), "app.aec")
+        sec.append(_("pause_media"), "app.pause-media")
+        sec.append(_("respect_dnd"), "app.respect-dnd")
         menu.append_section(None, sec)
         tones = Gio.Menu()
         for key in ("morning", "wave", "droplet", "system"):
